@@ -1,0 +1,34 @@
+# From airgap/values/externaldns-$c.yaml (context=khw, zone=hw.tahaa.local)
+# Chart: oci://artifactory.tahaa.local/tahaa-helm-local/external-dns:1.24.0
+
+provider:
+  name: pdns
+
+sources:
+  - service
+  - ingress
+
+policy: upsert-only
+registry: txt
+txtOwnerId: khw
+
+domainFilters:
+  - hw.tahaa.local
+
+extraArgs:
+  - --pdns-server=https://REPLACE_API_HOST
+  - --annotation-filter=dns-publish=true
+
+env:
+  - name: EXTERNAL_DNS_PDNS_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: pdns-api
+        key: api-key
+
+image:
+  repository: artifactory.tahaa.local/tahaa-image-local/registry.k8s.io/external-dns/external-dns
+  tag: v0.24.0
+
+imagePullSecrets:
+  - name: artifactory-registry-secret

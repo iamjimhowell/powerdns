@@ -1,0 +1,36 @@
+# Non-prod / debug overlay for pdns-auth.
+# Usage (example):
+#   helmfile -f platform-deploy/helmfile.yaml.gotmpl \
+#     --selector service=powerdns \
+#     -f <(echo 'releases: [{name: pdns-auth, values: [services/powerdns/debug/debug-powerdns-helm-values-override.yaml]}]')
+# Or merge this file after powerdns-helm-values-override.yaml in a debug environment.
+
+replicaCount: 1
+
+nodeSelector:
+  dns-worker: "true"
+
+image:
+  repository: artifactory.tahaa.local/tahaa-image-local/powerdns/pdns-auth-49
+  tag: "4.9.20"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: artifactory-registry-secret
+
+configSecret: pdns-auth-config
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# Helpful for troubleshooting; keep out of production overrides.
+extraEnv:
+  - name: PDNS_LOGLEVEL
+    value: "6"
+
+tolerations: []

@@ -1,0 +1,37 @@
+# Cilium LoadBalancer IP pool + L2 announcement for DNS VIPs.
+# Chat requires a free VIP covered by an IP pool with L2 announcements enabled.
+# Fill REPLACE_* before apply. Do not reuse existing Gateway or API VIP addresses.
+
+apiVersion: cilium.io/v2alpha1
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: dns-vip-pool
+spec:
+  # Restrict which Services may claim from this pool (optional but recommended).
+  serviceSelector:
+    matchLabels:
+      service: pdns-recursor
+  blocks:
+    # Single free VIP or a small CIDR reserved for DNS LoadBalancer Services.
+    # Example: start: "10.10.106.REPLACE_OCTET" stop: "10.10.106.REPLACE_OCTET"
+    - cidr: REPLACE_DNS_VIP_CIDR
+---
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: dns-l2-announcement
+spec:
+  # Announce LoadBalancer IPs for DNS Services on selected interfaces/nodes.
+  serviceSelector:
+    matchLabels:
+      service: pdns-recursor
+  nodeSelector:
+    matchExpressions:
+      - key: dns-worker
+        operator: In
+        values:
+          - "true"
+  interfaces:
+    - REPLACE_L2_INTERFACE
+  externalIPs: false
+  loadBalancerIPs: true
