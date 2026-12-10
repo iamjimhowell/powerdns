@@ -1,0 +1,44 @@
+# From airgap/values/shared-gateway.yaml.example
+# Apply after filling REPLACE_* placeholders. Do not apply with placeholders intact.
+# Exposes shared HTTPS Gateway in dns-system for approved HTTPRoutes (annotation dns-publish=true).
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: shared-web
+  namespace: dns-system
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: REPLACE_TLS_SECRET
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              shared-web: "true"
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: pilot
+  namespace: REPLACE_APP_NAMESPACE
+  annotations:
+    dns-publish: "true"
+spec:
+  parentRefs:
+    - name: shared-web
+      namespace: dns-system
+      sectionName: https
+  hostnames:
+    - pilot.tahaa.local
+  rules:
+    - backendRefs:
+        - name: REPLACE_SERVICE
+          port: 80

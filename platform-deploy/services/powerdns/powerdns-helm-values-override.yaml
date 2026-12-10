@@ -1,0 +1,33 @@
+# Merged from:
+#   - source-artifacts/overrides/pdns-auth-prod.yaml
+#   - airgap/values/powerdns-values-override.yaml
+#   - source-artifacts/charts/pdns-auth/values.yaml defaults
+#
+# Chart: oci://artifactory.tahaa.local/tahaa-helm-local/pdns-auth:1.0.0
+# Namespace: dns-system | Context: kprod
+
+replicaCount: 3
+
+nodeSelector:
+  dns-worker: "true"
+
+image:
+  repository: artifactory.tahaa.local/tahaa-image-local/powerdns/pdns-auth-49
+  tag: "4.9.20"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: artifactory-registry-secret
+
+# Secret created from security/pdns-auth-config-secret.yaml (key: pdns.conf)
+configSecret: pdns-auth-config
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: "2"
+    memory: 1Gi
+
+tolerations: []

@@ -1,0 +1,30 @@
+# From airgap/values/recursor-values.yaml
+# Chart: oci://artifactory.tahaa.local/tahaa-helm-local/pdns-recursor
+# Namespace: dns-system | Context: kprod
+#
+# VIP must be a free address covered by networking/dns-ippool.yaml.
+# Service annotation lbipam.cilium.io/ips uses this value (see chat recursor chart).
+
+image:
+  repository: artifactory.tahaa.local/tahaa-image-local/powerdns/pdns-recursor-54
+  tag: "5.4.9"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: artifactory-registry-secret
+
+replicaCount: 3
+
+nodeSelector:
+  dns-worker: "true"
+
+# Free DNS VIP — fill before sync; must match Cilium LB IP pool
+vip: REPLACE_FREE_VIP
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi

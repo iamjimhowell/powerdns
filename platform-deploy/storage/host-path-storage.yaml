@@ -1,0 +1,55 @@
+# Manual / hostPath storage pattern used by site PostgreSQL and local disk needs.
+# Chat: Longhorn exists, but "manual" StorageClass on local filesystem (RWO) is used.
+# Fill REPLACE_NODE_NAME and REPLACE_HOST_PATH before apply.
+# PVC size defaults match chat proposals (30Gi DB / optional backup).
+
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: manual
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: powerdns-pg-data
+  labels:
+    service: postgresql
+    tier: db
+spec:
+  capacity:
+    storage: 30Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  hostPath:
+    path: REPLACE_HOST_PATH
+    type: DirectoryOrCreate
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - REPLACE_NODE_NAME
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: powerdns-pg-data
+  namespace: dns-system
+  labels:
+    service: postgresql
+    tier: db
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: manual
+  resources:
+    requests:
+      storage: 30Gi
+  volumeName: powerdns-pg-data

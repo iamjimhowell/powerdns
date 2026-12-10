@@ -1,0 +1,104 @@
+# Alias for platform layouts that expect helmfile.core.yaml.gotmpl at the top of
+# platform-deploy/. Content is kept identical to helmfile.yaml.gotmpl — do not drift.
+#
+# Root merge example:
+#   helmfiles:
+#     - path: platform-deploy/helmfile.core.yaml.gotmpl
+
+environments:
+  default:
+    values:
+      - namespace: dns-system
+        # Set true only when deploying PostgreSQL via this helmfile instead of using an existing HA DB.
+        deployPostgresql: false
+
+---
+
+helmDefaults:
+  wait: true
+  timeout: 600
+  createNamespace: true
+
+repositories: []
+
+releases:
+  # Optional: only when deployPostgresql is true. Chat assumes an existing HA PostgreSQL;
+  # leave installed=false unless you intentionally manage Postgres from this package.
+  - name: postgresql
+    namespace: {{ .Values.namespace }}
+    kubeContext: kprod
+    chart: oci://artifactory.tahaa.local/tahaa-helm-local/postgresql
+    version: "18.1.0"
+    installed: {{ .Values.deployPostgresql }}
+    labels:
+      service: postgresql
+      tier: db
+    values:
+      - shared/postgresql/helm-values-override.yaml
+
+  # Authoritative PowerDNS (later OCI release; supersedes early ./charts/pdns helmfile.yaml)
+  - name: pdns-auth
+    namespace: {{ .Values.namespace }}
+    kubeContext: kprod
+    chart: oci://artifactory.tahaa.local/tahaa-helm-local/pdns-auth
+    version: "1.0.0"
+    installed: true
+    labels:
+      service: powerdns
+      tier: app
+    values:
+      - services/powerdns/powerdns-helm-values-override.yaml
+
+  # Recursor (from airgap helmfile-recursor.yaml)
+  - name: pdns-recursor
+    namespace: {{ .Values.namespace }}
+    kubeContext: kprod
+    chart: oci://artifactory.tahaa.local/tahaa-helm-local/pdns-recursor
+    version: "1.0.0"
+    installed: true
+    needs:
+      - {{ .Values.namespace }}/pdns-auth
+    labels:
+      service: pdns-recursor
+      tier: app
+    values:
+      - services/powerdns/recursor-helm-values-override.yaml
+
+  # ExternalDNS — one release per context (from helmfile-$c.yaml); names unique within this file
+  - name: external-dns-kprod
+    namespace: {{ .Values.namespace }}
+    kubeContext: kprod
+    chart: oci://artifactory.tahaa.local/tahaa-helm-local/external-dns
+    version: "1.24.0"
+    installed: true
+    needs:
+      - {{ .Values.namespace }}/pdns-auth
+    labels:
+      service: external-dns
+      tier: app
+    values:
+      - services/powerdns/externaldns-kprod.yaml
+
+  - name: external-dns-khw
+    namespace: {{ .Values.namespace }}
+    kubeContext: khw
+    chart: oci://artifactory.tahaa.local/tahaa-helm-local/external-dns
+    version: "1.24.0"
+    installed: true
+    labels:
+      service: external-dns
+      tier: app
+    values:
+      - services/powerdns/externaldns-khw.yaml
+
+  - name: external-dns-ksw
+    namespace: {{ .Values.namespace }}
+    kubeContext: ksw
+    chart: oci://artifactory.tahaa.local/tahaa-helm-local/external-dns
+    version: "1.24.0"
+    installed: true
+    labels:
+      service: external-dns
+      tier: app
+    values:
+      - services/powerdns/externaldns-ksw.yaml

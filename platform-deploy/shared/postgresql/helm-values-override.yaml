@@ -1,0 +1,67 @@
+# PostgreSQL values for PowerDNS.
+#
+# Chat fact-finding: existing HA PostgreSQL is assumed (chart 18.1.0 / image ~18.2.3).
+# Additional PostgreSQL chart deploy is NOT required when that DB already exists.
+# Use this file when:
+#   1) Documenting connection expectations for operators, or
+#   2) Enabling the optional postgresql release (deployPostgresql: true in helmfile).
+#
+# Preferred path: create database/role on existing HA Postgres, then apply
+# security/pg-db-secret.yaml and security/pdns-auth-config-secret.yaml.
+
+# --- Connection / PowerDNS expectations (external DB) ---
+# Host: REPLACE_PG_HOST
+# Port: 5432
+# Database: powerdns
+# User: powerdns
+# TLS: configure per site DB policy (gpgsql-sslmode / CA mount as required)
+# Init (once, as DB admin):
+#   CREATE ROLE powerdns LOGIN PASSWORD 'REPLACE_PG_PASSWORD';
+#   CREATE DATABASE powerdns OWNER powerdns;
+# Then apply gpgsql schema from the selected pdns-auth image.
+
+# --- Optional Bitnami-style postgresql chart override (if deploying via helmfile) ---
+architecture: standalone
+
+image:
+  registry: artifactory.tahaa.local
+  repository: tahaa-image-local/bitnami/postgresql
+  tag: "18.2.3"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: artifactory-registry-secret
+
+auth:
+  database: powerdns
+  username: powerdns
+  # Prefer existingSecret; never commit real passwords.
+  existingSecret: pg-db-secret
+  secretKeys:
+    adminPasswordKey: postgres-password
+    userPasswordKey: password
+
+primary:
+  nodeSelector:
+    db-node: postgresql-primary
+  persistence:
+    enabled: true
+    storageClass: manual
+    size: 30Gi
+    accessModes:
+      - ReadWriteOnce
+
+backup:
+  enabled: false
+  # Site uses CronJob dumps; if enabling chart backup PVC:
+  # persistence:
+  #   size: 30Gi
+  #   storageClass: manual
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "2"
+    memory: 2Gi
